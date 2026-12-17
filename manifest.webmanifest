@@ -1,7 +1,7 @@
 {
   "id": "./",
-  "name": "Заметки дня: чтение Библии",
-  "short_name": "Заметки дня",
+  "name": "Bible Notes",
+  "short_name": "Bible Notes",
   "description": "Запись можно сделать только сегодня.",
   "lang": "ru",
   "start_url": "./",
