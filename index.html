@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Манна</title>
+<meta name="description" content="Дневник чтения Библии. Запись можно сделать только сегодня.">
+<meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1a1c21" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Манна">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root {
+  color-scheme: light dark;
+  --paper: #f4f2ec;
+  --ink: #26211f;
+  --soft: #6a635d;
+  --rule: #d8d3c8;
+  --ribbon: #8c1d32;
+  --ribbon-fold: #6d1426;
+  --on-ribbon: #fff8f4;
+  --serif: ui-serif, "New York", "Noto Serif", Georgia, "Times New Roman", serif;
+  --app-h: 100dvh;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1a1c21;
+    --ink: #e6e2da;
+    --soft: #a29d95;
+    --rule: #363941;
+    --ribbon: #c9546a;
+    --ribbon-fold: #9d3a4e;
+    --on-ribbon: #1a1c21;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--paper); }
+body { color: var(--ink); font: 1.0625rem/1.6 var(--serif); -webkit-text-size-adjust: 100%; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--ribbon); outline-offset: 3px; }
+h1, h2, p { margin: 0; }
+
+.app {
+  height: var(--app-h); max-width: 40rem; margin: 0 auto;
+  display: flex; flex-direction: column;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+.view { flex: 1; min-height: 0; overflow-y: auto; padding: 1.75rem 1.5rem 1.5rem; }
+
+/* Сегодня */
+#today { position: relative; display: flex; flex-direction: column; padding-right: 4rem; overflow: hidden; }
+.date { font-size: 2.375rem; line-height: 1.1; font-weight: 500; letter-spacing: -.015em; }
+.weekday { color: var(--soft); margin-top: .25rem; }
+.ribbon {
+  position: absolute; top: 0; right: 1.5rem; width: 1.125rem; height: var(--len, 50%); min-height: 1.75rem;
+  background: linear-gradient(90deg, var(--ribbon-fold), var(--ribbon) 35%, var(--ribbon));
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - .6rem), 0 100%);
+  transition: height .8s ease;
+}
+.field { width: 100%; border: 0; border-radius: 0; background: none; padding: .625rem 0; outline: none; }
+.field::placeholder { color: var(--soft); opacity: 1; }
+#passage { margin-top: 1.25rem; border-bottom: 1px solid var(--rule); }
+#passage:focus { border-bottom-color: var(--ribbon); }
+#text { flex: 1; min-height: 6rem; resize: none; line-height: 1.65; margin-top: .375rem; }
+.status { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; color: var(--soft); font-size: .9375rem; padding-top: .5rem; }
+.bad { color: var(--ribbon); }
+.locked { margin-top: 1.5rem; border-left: 3px solid var(--ribbon); padding-left: 1rem; }
+.typing #today { padding-top: 1rem; padding-bottom: .5rem; }
+.typing .date { font-size: 1.5rem; }
+.typing .weekday, .typing .tabs { display: none; }
+.typing #passage { margin-top: .25rem; }
+
+/* Дни */
+#search { border-bottom: 1px solid var(--rule); margin-bottom: 1.25rem; -webkit-appearance: none; appearance: none; }
+#search:focus { border-bottom-color: var(--ribbon); }
+.month { display: flex; align-items: center; justify-content: space-between; }
+.month h1 { font-size: 1.375rem; font-weight: 500; }
+.month button { width: 2.75rem; height: 2.75rem; border: 0; background: none; font-size: 1.5rem; line-height: 1; }
+.month button:disabled { color: var(--rule); cursor: default; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); margin: .5rem 0 1.5rem; text-align: center; }
+.grid span { color: var(--soft); font-size: .875rem; padding: .25rem 0; }
+.day { position: relative; height: 2.875rem; border: 0; background: none; padding: 0; font-variant-numeric: lining-nums; }
+.day:disabled { color: var(--soft); opacity: .5; cursor: default; }
+.day i { position: absolute; inset: 0; margin: auto; width: 2.375rem; height: 2.375rem; border-radius: 50%; border: 1.5px solid transparent; }
+.day b { position: relative; font-weight: 400; }
+.day.has i { background: var(--ribbon); }
+.day.has b { color: var(--on-ribbon); }
+.day.now b { font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.day[aria-pressed=true] i { border-color: var(--ink); }
+.entry { border-top: 1px solid var(--rule); padding-top: 1.25rem; }
+.entry h2 { font-size: 1.25rem; font-weight: 500; line-height: 1.3; }
+.entry .ref { color: var(--ribbon); margin-top: .25rem; }
+.entry .body { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .625rem; }
+.note { color: var(--soft); margin-top: .5rem; }
+.hit { display: block; width: 100%; text-align: left; border: 0; border-bottom: 1px solid var(--rule); background: none; padding: .875rem 0; }
+.hit strong { font-weight: 500; display: block; }
+.hit span { color: var(--soft); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Копия и установка */
+.prose h1 { font-size: 1.75rem; font-weight: 500; line-height: 1.2; margin-bottom: .75rem; }
+.prose p, .prose ol { margin: 0 0 1rem; }
+.prose ol { padding-left: 1.4rem; }
+.prose li { margin-bottom: .5rem; }
+.btn { display: block; width: 100%; min-height: 3.125rem; border-radius: .375rem; border: 1px solid var(--ribbon); background: var(--ribbon); color: var(--on-ribbon); padding: .625rem 1rem; margin-bottom: .75rem; }
+.btn.quiet { background: none; color: var(--ribbon); }
+.facts { border-top: 1px solid var(--rule); margin-top: 1.5rem; padding-top: 1.25rem; color: var(--soft); }
+.linkish { border: 0; background: none; padding: .75rem 0; color: var(--soft); text-decoration: underline; text-underline-offset: 3px; }
+
+.tabs { display: flex; border-top: 1px solid var(--rule); padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { flex: 1; min-height: 3.375rem; border: 0; background: none; color: var(--soft); position: relative; }
+.tabs button:focus-visible { outline-offset: -4px; }
+.tabs [aria-current=page] { color: var(--ink); }
+.tabs [aria-current=page]::before { content: ""; position: absolute; top: -1px; left: 50%; width: 1.125rem; height: .5rem; margin-left: -.5625rem; background: var(--ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 55%, 0 100%); }
+.tabs .due::after { content: ""; display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--ribbon); margin-left: .375rem; vertical-align: middle; }
+
+.toast { position: fixed; left: 1rem; right: 1rem; bottom: calc(4.5rem + env(safe-area-inset-bottom)); max-width: 30rem; margin: 0 auto; background: var(--ink); color: var(--paper); padding: .875rem 1.125rem; border-radius: .375rem; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="app" id="install" hidden>
+  <main class="view prose">
+    <h1>Добавьте «Манну» на экран телефона</h1>
+    <p>Так заметки хранятся надёжнее, а дневник открывается без интернета.</p>
+    <ol id="steps"></ol>
+    <button class="btn" id="installBtn" hidden>Установить</button>
+    <p class="note" id="installNote"></p>
+    <button class="linkish" id="skip">Посмотреть без установки</button>
+  </main>
+</div>
+
+<div class="app" id="app" hidden>
+  <main class="view" id="today">
+    <div class="ribbon" id="ribbon" aria-hidden="true"></div>
+    <h1 class="date" id="date"></h1>
+    <p class="weekday" id="weekday"></p>
+    <p class="locked" id="locked" hidden>Дата на телефоне раньше последнего дня, когда вы открывали дневник. Проверьте дату в настройках телефона или подключитесь к интернету.</p>
+    <input class="field" id="passage" type="text" maxlength="200" autocomplete="off" aria-label="Место из Библии" placeholder="Место из Библии, например Ин 3:16">
+    <textarea class="field" id="text" aria-label="Назидание" placeholder="Какая мысль была в назидание сегодня?"></textarea>
+    <div class="status"><span id="left"></span><span id="saved" role="status"></span></div>
+  </main>
+
+  <main class="view" id="days" hidden>
+    <input class="field" id="search" type="search" autocomplete="off" aria-label="Поиск по записям" placeholder="Найти в записях">
+    <div id="calendar">
+      <div class="month">
+        <button id="prev" aria-label="Предыдущий месяц">‹</button>
+        <h1 id="month" aria-live="polite"></h1>
+        <button id="next" aria-label="Следующий месяц">›</button>
+      </div>
+      <div class="grid" id="grid"></div>
+      <section class="entry" id="entry" aria-live="polite"></section>
+    </div>
+    <div id="hits" hidden></div>
+  </main>
+
+  <main class="view prose" id="backup" hidden>
+    <h1>Резервная копия</h1>
+    <p>Записи хранятся только на этом телефоне. Если удалить приложение, очистить данные браузера или потерять телефон, они исчезнут. Копия их сохранит.</p>
+    <button class="btn" id="export">Сохранить копию</button>
+    <button class="btn quiet" id="import">Восстановить из копии</button>
+    <input type="file" id="file" accept=".html,text/html" hidden>
+    <p class="note">Отправьте файл, например, себе в «Избранное» Telegram. Его можно открыть и прочитать в любом браузере.</p>
+    <div class="facts"><p id="count"></p><p id="last"></p><p id="persist"></p></div>
+  </main>
+
+  <nav class="tabs" aria-label="Разделы">
+    <button data-view="today" aria-current="page">Сегодня</button>
+    <button data-view="days">Дни</button>
+    <button data-view="backup">Копия</button>
+  </nav>
+</div>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const dateOf = key => { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d); };
+const validKey = k => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && keyOf(dateOf(k)) === k;
+const fmt = (d, o) => new Intl.DateTimeFormat('ru-RU', o).format(d);
+const longDate = key => fmt(dateOf(key), { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s*г\.$/, '');
+const plural = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c;
+const ls = {
+  get(k) { try { return localStorage.getItem('manna.' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('manna.' + k, v); } catch { /* IndexedDB остаётся основным хранилищем */ } }
+};
+
+/* ---------- Время ----------
+   Если есть интернет, дата сверяется с сервером, поэтому перевод часов не помогает.
+   Без интернета верим телефону, но не даём вернуться раньше последнего увиденного дня. */
+const TOLERANCE = 15 * 60 * 1000;
+let offset = 0, verified = false;
+const now = () => new Date(Date.now() + offset);
+const todayKey = () => keyOf(now());
+async function syncClock() {
+  try {
+    const res = await fetch('ping.txt?' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+    const server = Date.parse(res.headers.get('date'));
+    if (!res.ok || res.redirected || !server) throw 0;
+    const diff = server - Date.now();
+    offset = Math.abs(diff) > TOLERANCE ? diff : 0;
+    verified = true;
+  } catch { offset = 0; verified = false; }
+}
+function clockIsBehind() {
+  const t = todayKey(), seen = ls.get('seen');
+  if (!verified && seen && t < seen) return true;
+  if (t !== seen) ls.set('seen', t);
+  return false;
+}
+
+/* ---------- Хранилище ---------- */
+let dbPromise;
+function db() {
+  return dbPromise ||= new Promise((ok, fail) => {
+    const r = indexedDB.open('manna', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('days', { keyPath: 'date' });
+    r.onsuccess = () => {
+      r.result.onclose = () => { dbPromise = null; };
+      r.result.onversionchange = () => { r.result.close(); dbPromise = null; };
+      ok(r.result);
+    };
+    r.onerror = () => { dbPromise = null; fail(r.error); };
+  });
+}
+async function tx(mode, work) {
+  const d = await db();
+  return new Promise((ok, fail) => {
+    const t = d.transaction('days', mode), r = work(t.objectStore('days'));
+    t.oncomplete = () => ok(r && r.result);
+    t.onerror = t.onabort = () => fail(t.error);
+  });
+}
+const isEmpty = e => !e.text.trim() && !e.passage.trim();
+const getDay = date => tx('readonly', s => s.get(date));
+const allDays = () => tx('readonly', s => s.getAll());
+const putDay = e => tx('readwrite', s => isEmpty(e) ? s.delete(e.date) : s.put(e));
+
+/* Последняя правка дублируется синхронно: если систему закроет приложение на полуслове, текст вернётся. */
+async function recoverDraft() {
+  let d;
+  try { d = JSON.parse(ls.get('draft')); } catch { return; }
+  if (!d || !validKey(d.date)) return;
+  const saved = await getDay(d.date);
+  if (saved ? saved.updated < d.updated : !isEmpty(d)) await putDay(d);
+}
+
+/* ---------- Сегодня ---------- */
+let openDate = null, pending = 0, loadId = 0;
+
+function status(text, bad) { $('saved').textContent = text; $('saved').classList.toggle('bad', !!bad); }
+
+async function openToday() {
+  const id = ++loadId, date = todayKey(), locked = clockIsBehind();
+  openDate = date;
+  const d = dateOf(date);
+  $('date').textContent = fmt(d, { day: 'numeric', month: 'long' });
+  $('weekday').textContent = fmt(d, { weekday: 'long' });
+  $('locked').hidden = !locked;
+  $('passage').hidden = $('text').hidden = locked;
+  $('passage').readOnly = $('text').readOnly = true;
+  tick();
+  const e = await getDay(date);
+  if (id !== loadId) return;
+  const p = e ? e.passage : '', t = e ? e.text : '';
+  if ($('passage').value !== p) $('passage').value = p;
+  if ($('text').value !== t) $('text').value = t;
+  $('passage').readOnly = $('text').readOnly = locked;
+  status(e ? 'Сохранено' : '');
+}
+
+async function onEdit() {
+  // Полночь могла наступить между нажатиями: всё набранное раньше уже записано во вчерашний день.
+  if (todayKey() !== openDate || clockIsBehind()) return newDay();
+  const e = { date: openDate, passage: $('passage').value, text: $('text').value, updated: Date.now() };
+  ls.set('draft', JSON.stringify(e));
+  pending++;
+  status('Сохраняю…');
+  try {
+    await putDay(e);
+    if (--pending === 0) status(isEmpty(e) ? '' : 'Сохранено');
+  } catch {
+    pending--;
+    status('Не сохранено. Проверьте свободное место на телефоне.', true);
+  }
+  askPersist();
+}
+
+async function newDay() {
+  const had = $('text').value.trim() || $('passage').value.trim();
+  const forward = todayKey() > openDate;
+  $('passage').value = $('text').value = '';
+  await openToday();
+  if (had && forward) toast('Начался новый день. Прошлая запись сохранена и закрыта.');
+}
+
+function tick() {
+  const n = now();
+  const start = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+  const end = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1);
+  const min = Math.ceil((end - n) / 60000), h = Math.floor(min / 60), m = min % 60;
+  $('left').textContent = 'До полуночи ' + [h && h + ' ч', (m || !h) && m + ' мин'].filter(Boolean).join(' ');
+  $('ribbon').style.setProperty('--len', (6 + 64 * (end - n) / (end - start)).toFixed(1) + '%');
+}
+function heartbeat() {
+  if (openDate && todayKey() !== openDate) newDay().then(() => { if (!$('days').hidden) drawDays(); });
+  else tick();
+}
+
+let persistAsked = false;
+async function askPersist() {
+  if (persistAsked || !navigator.storage?.persist) return;
+  persistAsked = true;
+  try { if (!await navigator.storage.persisted()) await navigator.storage.persist(); } catch { /* необязательно */ }
+}
+
+/* ---------- Дни ---------- */
+let days = new Map(), month = null, selected = null;
+
+async function drawDays() {
+  days = new Map((await allDays()).map(e => [e.date, e]));
+  const t = todayKey();
+  selected ||= t;
+  month ||= new Date(dateOf(t).getFullYear(), dateOf(t).getMonth(), 1);
+  const y = month.getFullYear(), m = month.getMonth();
+  const name = fmt(month, { month: 'long' });
+  $('month').textContent = name[0].toUpperCase() + name.slice(1) + ' ' + y;
+  $('next').disabled = keyOf(new Date(y, m + 1, 1)) > t;
+  const cells = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс'].map(w => el('span', '', w));
+  for (let i = (month.getDay() + 6) % 7; i > 0; i--) cells.push(el('span'));
+  for (let d = 1, n = new Date(y, m + 1, 0).getDate(); d <= n; d++) {
+    const key = keyOf(new Date(y, m, d)), b = el('button', 'day');
+    b.append(el('i'), el('b', '', d));
+    b.classList.toggle('has', days.has(key));
+    b.classList.toggle('now', key === t);
+    b.disabled = key > t;
+    b.dataset.key = key;
+    b.setAttribute('aria-pressed', key === selected);
+    b.setAttribute('aria-label', longDate(key) + (days.has(key) ? ', есть запись' : ''));
+    cells.push(b);
+  }
+  $('grid').replaceChildren(...cells);
+  drawEntry();
+  drawHits();
+}
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function drawEntry() {
+  const e = days.get(selected), out = [el('h2', '', longDate(selected))];
+  if (e) {
+    if (e.passage.trim()) out.push(el('p', 'ref', e.passage));
+    if (e.text.trim()) out.push(el('p', 'body', e.text));
+  } else {
+    out.push(el('p', 'note', selected === todayKey() ? 'Сегодня записи ещё нет.' : 'Записи нет. Этот день уже закрыт.'));
+  }
+  $('entry').replaceChildren(...out);
+}
+function drawHits() {
+  const q = $('search').value.trim().toLowerCase();
+  $('calendar').hidden = !!q;
+  $('hits').hidden = !q;
+  if (!q) return;
+  const found = [...days.values()].filter(e => (e.passage + '\n' + e.text).toLowerCase().includes(q)).reverse();
+  $('hits').replaceChildren(...(found.length ? found.map(e => {
+    const b = el('button', 'hit');
+    b.dataset.key = e.date;
+    b.append(el('strong', '', longDate(e.date)), el('span', '', [e.passage, e.text].filter(s => s.trim()).join('. ')));
+    return b;
+  }) : [el('p', 'note', 'Ничего не найдено. Попробуйте другое слово.')]));
+}
+function select(key) {
+  selected = key;
+  month = new Date(dateOf(key).getFullYear(), dateOf(key).getMonth(), 1);
+  $('search').value = '';
+  return drawDays();
+}
+
+/* ---------- Копия: HTML-файл, который можно и прочитать, и восстановить ---------- */
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function backupHtml(list) {
+  const body = list.map(e => `<h2>${longDate(e.date)}</h2>` + (e.passage.trim() ? `<p><b>${esc(e.passage)}</b></p>` : '') + `<p class="t">${esc(e.text)}</p>`).join('\n');
+  const data = JSON.stringify({ app: 'manna', version: 1, days: list }).replace(/</g, '\\u003c');
+  return `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Манна: записи</title><style>body{font:18px/1.6 Georgia,serif;max-width:40rem;margin:2rem auto;padding:0 1rem}.t{white-space:pre-wrap}</style><h1>Записи</h1>${body}<script type="application/json" id="manna-data">${data}<\/script></html>`;
+}
+function parseBackup(html) {
+  const node = new DOMParser().parseFromString(html, 'text/html').getElementById('manna-data');
+  const data = JSON.parse(node.textContent);
+  if (data.app !== 'manna' || !Array.isArray(data.days)) throw new Error('format');
+  return data.days.filter(e => e && validKey(e.date) && typeof e.text === 'string' && typeof e.passage === 'string')
+    .map(e => ({ date: e.date, passage: e.passage, text: e.text, updated: Number(e.updated) || 0 }));
+}
+async function exportCopy() {
+  const list = await allDays();
+  if (!list.length) return toast('Записей пока нет, сохранять нечего.');
+  const name = `manna-${todayKey()}.html`;
+  const file = new File([backupHtml(list)], name, { type: 'text/html' });
+  const touch = matchMedia('(pointer: coarse)').matches;
+  if (touch && navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); }
+    catch (e) { if (e.name === 'AbortError') return; download(file, name); }
+  } else download(file, name);
+  ls.set('backup', todayKey());
+  drawBackup();
+  toast('Копия готова. Убедитесь, что файл сохранился.');
+}
+function download(file, name) {
+  const a = el('a');
+  a.href = URL.createObjectURL(file);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+async function importCopy(file) {
+  let list;
+  try { list = parseBackup(await file.text()); }
+  catch { return toast('Это не копия «Манны». Выберите файл manna-….html.'); }
+  const have = new Set((await allDays()).map(e => e.date)), t = todayKey();
+  const fresh = list.filter(e => e.date <= t && !have.has(e.date) && !isEmpty(e));
+  try { await tx('readwrite', s => { fresh.forEach(e => s.put(e)); }); }
+  catch { return toast('Не удалось восстановить. Проверьте свободное место на телефоне.'); }
+  await openToday();
+  drawBackup();
+  toast(fresh.length ? `Восстановлено: ${fresh.length} ${plural(fresh.length, 'запись', 'записи', 'записей')}. Те, что уже были, не изменились.` : 'Все записи из копии уже есть в дневнике.');
+}
+async function drawBackup() {
+  const n = (await allDays()).length, last = ls.get('backup');
+  $('count').textContent = `В дневнике ${n} ${plural(n, 'запись', 'записи', 'записей')}.`;
+  $('last').textContent = last ? `Последняя копия: ${longDate(last)}.` : 'Копий ещё не было.';
+  const safe = await navigator.storage?.persisted?.().catch(() => false);
+  $('persist').textContent = safe ? 'Телефон не удалит записи сам, даже если закончится место.' : 'Телефон пока не подтвердил защиту от автоочистки. Делайте копию чаще.';
+  const age = last ? (dateOf(todayKey()) - dateOf(last)) / 864e5 : Infinity;
+  document.querySelector('[data-view=backup]').classList.toggle('due', n >= 7 && age >= 30);
+}
+
+/* ---------- Оболочка ---------- */
+let toastTimer;
+function toast(text) {
+  $('toast').textContent = text;
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 5000);
+}
+function show(view) {
+  for (const v of ['today', 'days', 'backup']) $(v).hidden = v !== view;
+  document.querySelectorAll('.tabs button').forEach(b => b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  if (view === 'days') { selected = month = null; $('search').value = ''; drawDays(); }
+  if (view === 'backup') drawBackup();
+}
+function fit() {
+  const vv = window.visualViewport;
+  if (!vv || vv.scale > 1.01) return;
+  document.documentElement.style.setProperty('--app-h', vv.height + 'px');
+  const keyboard = /^(passage|text)$/.test(document.activeElement?.id) && screen.height - vv.height > screen.height * .3 && matchMedia('(pointer: coarse)').matches;
+  document.body.classList.toggle('typing', keyboard);
+  if (keyboard) window.scrollTo(0, 0);
+}
+
+async function start() {
+  $('install').hidden = true;
+  $('app').hidden = false;
+  try {
+    await Promise.race([syncClock(), new Promise(r => setTimeout(r, 1500))]);
+    await recoverDraft();
+    await openToday();
+    drawBackup();
+  } catch {
+    $('passage').readOnly = $('text').readOnly = true;
+    status('Хранилище недоступно. Выйдите из режима инкогнито и откройте дневник снова.', true);
+  }
+  setInterval(heartbeat, 1000);
+}
+
+$('passage').addEventListener('input', onEdit);
+$('text').addEventListener('input', onEdit);
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.view); });
+$('grid').addEventListener('click', e => { const b = e.target.closest('.day'); if (b) select(b.dataset.key); });
+$('hits').addEventListener('click', e => { const b = e.target.closest('.hit'); if (b) select(b.dataset.key); });
+$('search').addEventListener('input', drawHits);
+const shift = n => { month = new Date(month.getFullYear(), month.getMonth() + n, 1); drawDays(); };
+$('prev').addEventListener('click', () => shift(-1));
+$('next').addEventListener('click', () => shift(1));
+$('export').addEventListener('click', exportCopy);
+$('import').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async () => { const f = $('file').files[0]; $('file').value = ''; if (f) importCopy(f); });
+window.visualViewport?.addEventListener('resize', fit);
+document.addEventListener('focusin', fit);
+document.addEventListener('focusout', () => setTimeout(fit, 100));
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden || !openDate) return;
+  heartbeat();
+  await syncClock();
+  if (todayKey() !== openDate) return newDay();
+  if (!pending) openToday().catch(() => {});
+});
+
+/* На телефоне сначала просим установить: у установленного приложения на iPhone своё хранилище,
+   и записи из браузера туда не перейдут. */
+const ua = navigator.userAgent;
+const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+const android = /Android/.test(ua);
+const installed = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let prompt;
+addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  prompt = e;
+  $('installBtn').hidden = false;
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!prompt) return;
+  prompt.prompt();
+  const { outcome } = await prompt.userChoice;
+  prompt = null;
+  $('installBtn').hidden = true;
+  if (outcome === 'accepted') toast('Готово. Теперь откройте «Манну» с экрана телефона.');
+});
+$('skip').addEventListener('click', start);
+
+if ((ios || android) && !installed) {
+  const steps = ios
+    ? ['Откройте эту страницу в Safari. Если вы пришли из Telegram, выберите в меню «Открыть в Safari».', 'Нажмите «Поделиться». Если кнопки не видно, сначала нажмите «⋯».', 'Выберите «На экран “Домой”» и нажмите «Добавить».', 'Откройте «Манну» с экрана телефона.']
+    : ['Откройте эту страницу в Chrome. Если вы пришли из Telegram, выберите в меню «Открыть в браузере».', 'Откройте меню «⋮» и выберите «Добавить на главный экран» или «Установить приложение».', 'Откройте «Манну» с экрана телефона.'];
+  $('steps').replaceChildren(...steps.map(s => el('li', '', s)));
+  $('installNote').textContent = 'Не ведите записи прямо здесь: в установленное приложение они могут не перейти.';
+  $('install').hidden = false;
+} else start();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
