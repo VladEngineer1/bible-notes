@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Манна</title>
+<title>Заметки дня</title>
 <meta name="description" content="Дневник чтения Библии. Запись можно сделать только сегодня.">
 <meta name="theme-color" content="#f4f2ec" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1a1c21" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Манна">
+<meta name="apple-mobile-web-app-title" content="Заметки дня">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -128,7 +128,7 @@ h1, h2, p { margin: 0; }
 
 <div class="app" id="install" hidden>
   <main class="view prose">
-    <h1>Добавьте «Манну» на экран телефона</h1>
+    <h1>Добавьте «Заметки дня» на экран телефона</h1>
     <p>Так заметки хранятся надёжнее, а дневник открывается без интернета.</p>
     <ol id="steps"></ol>
     <button class="btn" id="installBtn" hidden>Установить</button>
@@ -394,7 +394,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&
 function backupHtml(list) {
   const body = list.map(e => `<h2>${longDate(e.date)}</h2>` + (e.passage.trim() ? `<p><b>${esc(e.passage)}</b></p>` : '') + `<p class="t">${esc(e.text)}</p>`).join('\n');
   const data = JSON.stringify({ app: 'manna', version: 1, days: list }).replace(/</g, '\\u003c');
-  return `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Манна: записи</title><style>body{font:18px/1.6 Georgia,serif;max-width:40rem;margin:2rem auto;padding:0 1rem}.t{white-space:pre-wrap}</style><h1>Записи</h1>${body}<script type="application/json" id="manna-data">${data}<\/script></html>`;
+  return `<!DOCTYPE html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Заметки дня: записи</title><style>body{font:18px/1.6 Georgia,serif;max-width:40rem;margin:2rem auto;padding:0 1rem}.t{white-space:pre-wrap}</style><h1>Записи</h1>${body}<script type="application/json" id="manna-data">${data}<\/script></html>`;
 }
 function parseBackup(html) {
   const node = new DOMParser().parseFromString(html, 'text/html').getElementById('manna-data');
@@ -406,7 +406,7 @@ function parseBackup(html) {
 async function exportCopy() {
   const list = await allDays();
   if (!list.length) return toast('Записей пока нет, сохранять нечего.');
-  const name = `manna-${todayKey()}.html`;
+  const name = `zametki-${todayKey()}.html`;
   const file = new File([backupHtml(list)], name, { type: 'text/html' });
   const touch = matchMedia('(pointer: coarse)').matches;
   if (touch && navigator.canShare?.({ files: [file] })) {
@@ -427,7 +427,7 @@ function download(file, name) {
 async function importCopy(file) {
   let list;
   try { list = parseBackup(await file.text()); }
-  catch { return toast('Это не копия «Манны». Выберите файл manna-….html.'); }
+  catch { return toast('Это не копия «Заметок дня». Выберите файл zametki-….html.'); }
   const have = new Set((await allDays()).map(e => e.date)), t = todayKey();
   const fresh = list.filter(e => e.date <= t && !have.has(e.date) && !isEmpty(e));
   try { await tx('readwrite', s => { fresh.forEach(e => s.put(e)); }); }
@@ -525,14 +525,14 @@ $('installBtn').addEventListener('click', async () => {
   const { outcome } = await prompt.userChoice;
   prompt = null;
   $('installBtn').hidden = true;
-  if (outcome === 'accepted') toast('Готово. Теперь откройте «Манну» с экрана телефона.');
+  if (outcome === 'accepted') toast('Готово. Теперь откройте «Заметки дня» с экрана телефона.');
 });
 $('skip').addEventListener('click', start);
 
 if ((ios || android) && !installed) {
   const steps = ios
-    ? ['Откройте эту страницу в Safari. Если вы пришли из Telegram, выберите в меню «Открыть в Safari».', 'Нажмите «Поделиться». Если кнопки не видно, сначала нажмите «⋯».', 'Выберите «На экран “Домой”» и нажмите «Добавить».', 'Откройте «Манну» с экрана телефона.']
-    : ['Откройте эту страницу в Chrome. Если вы пришли из Telegram, выберите в меню «Открыть в браузере».', 'Откройте меню «⋮» и выберите «Добавить на главный экран» или «Установить приложение».', 'Откройте «Манну» с экрана телефона.'];
+    ? ['Откройте эту страницу в браузере телефона: Chrome, Safari или другом. Если она открылась внутри Telegram, найдите в меню «Открыть в браузере».', 'Нажмите «Поделиться» (квадрат со стрелкой вверх). В Chrome эта кнопка справа в строке адреса, в Safari внизу экрана или в меню «⋯».', 'Выберите «На экран “Домой”» и нажмите «Добавить».', 'Дальше открывайте «Заметки дня» только с этой иконки.']
+    : ['Откройте эту страницу в браузере телефона, например в Chrome. Если она открылась внутри Telegram, найдите в меню «Открыть в браузере».', 'Откройте меню браузера (в Chrome это «⋮») и выберите «Добавить на главный экран» или «Установить приложение».', 'Дальше открывайте «Заметки дня» только с этой иконки.'];
   $('steps').replaceChildren(...steps.map(s => el('li', '', s)));
   $('installNote').textContent = 'Не ведите записи прямо здесь: в установленное приложение они могут не перейти.';
   $('install').hidden = false;
